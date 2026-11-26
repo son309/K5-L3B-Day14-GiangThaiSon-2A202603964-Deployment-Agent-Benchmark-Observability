@@ -1,7 +1,6 @@
 # Part 6 — Final Project: Production-ready AI Agent
 
-Bạn tự xây một AI agent đủ chuẩn production từ **bản khung** trong thư mục này, kết hợp mọi thứ đã học ở Part 1–5.
-Mọi file đều đã có sẵn, phần việc của bạn nằm ở các chỗ ghi `TODO`. Bản khung chạy được nhưng **chưa đạt tiêu chí nào**.
+Agent trong thư mục này kết hợp API key, rate limit, cost guard và các kiểm tra vận hành từ Part 1–5. Agent dùng mock LLM và Redis để chia sẻ trạng thái giữa các worker.
 
 Bài chỉ được tính hoàn thành khi script chấm báo **`PASS 12/12`**:
 
@@ -52,50 +51,49 @@ Script tự khởi động agent của bạn, gọi API thật, build và chạy
 
 ---
 
-## Bản khung
+## Cấu trúc agent
 
 ```
 06-lab-complete/
 ├── app/
-│   ├── main.py           # TODO: /health, /ready, nối auth + rate limit + cost guard vào /ask, log JSON, shutdown
-│   ├── config.py         # TODO: đọc cấu hình từ biến môi trường
-│   ├── auth.py           # TODO: verify_api_key → 401
-│   ├── rate_limiter.py   # TODO: check_rate_limit → 429 (Redis)
-│   ├── cost_guard.py     # TODO: check_budget → 402, record_cost (Redis)
-│   └── redis_client.py   # TODO: kết nối Redis + redis_healthy() cho /ready
-├── utils/mock_llm.py     # Mock LLM — có sẵn, không cần sửa
-├── Dockerfile            # TODO: viết lại thành multi-stage production
-├── docker-compose.yml    # TODO: thêm redis
-├── .dockerignore         # TODO
-├── .env.example          # TODO: liệt kê đủ biến
-├── railway.toml          # TODO (hoặc render.yaml)
-├── render.yaml           # TODO (hoặc railway.toml)
+│   ├── main.py           # Health, readiness, /ask, log JSON và lifespan
+│   ├── config.py         # Cấu hình từ biến môi trường
+│   ├── auth.py           # Xác thực X-API-Key
+│   ├── rate_limiter.py   # Sliding window dùng Redis
+│   ├── cost_guard.py     # Ngân sách ngày/tháng dùng Redis
+│   └── redis_client.py   # Pool kết nối Redis và readiness
+├── utils/mock_llm.py     # Mock LLM
+├── Dockerfile            # Multi-stage, non-root
+├── docker-compose.yml    # Agent và Redis
+├── .dockerignore
+├── .env.example
+├── railway.toml
+├── render.yaml
 ├── requirements.txt      # Có sẵn
 ├── check_production_ready.py   # Script chấm — không sửa
 └── benchmark-observability/    # Part 7 — làm sau khi xong Part 6
 ```
 
-**Gợi ý thứ tự làm:** `/health` → `config.py` → log JSON → `auth.py` → `redis_client.py` + `/ready` → `rate_limiter.py` → `cost_guard.py` → graceful shutdown → `Dockerfile` + `.dockerignore` → `docker-compose.yml` → `railway.toml` / `render.yaml`. Hướng dẫn từng bước: [CODE_LAB.md — Part 6](../CODE_LAB.md#part-6-final-project-60-phút).
+Rate limit mặc định là 10 request trong 60 giây cho mỗi key. Ngân sách chung là 10 USD/tháng theo UTC và có thể đặt thêm hạn mức ngày. Agent kiểm tra chi phí đã ghi trước khi gọi mock LLM, rồi cộng tiền theo lượng token ước tính sau khi có kết quả. Các request đang xử lý song song có thể làm tổng vượt ngưỡng trước khi lượt mới nhận 402.
 
 ---
 
 ## Chạy local
 
 ```bash
-pip install -r requirements.txt
 cp .env.example .env
-
-# Chạy nhanh không cần Docker (cần Redis riêng nếu muốn test rate limit thật)
-AGENT_API_KEY=dev-key uvicorn app.main:app --reload
-
-# Chạy cả agent + redis
-docker compose up --build
+# Đặt AGENT_API_KEY trong .env trước khi gọi /ask.
+docker compose -p k5-day14-agent up -d --build
 
 curl http://localhost:8000/health
+curl http://localhost:8000/ready
 curl -X POST http://localhost:8000/ask \
-     -H "X-API-Key: dev-key" -H "Content-Type: application/json" \
+     -H "X-API-Key: ${AGENT_API_KEY:?export AGENT_API_KEY for curl}" \
+     -H "Content-Type: application/json" \
      -d '{"question": "What is deployment?"}'
 ```
+
+Nếu cổng 8000 đã được dùng, đặt `HOST_PORT=8010` cho Compose và gọi các endpoint qua cổng 8010. Để chạy Python trực tiếp với Redis local, cài `requirements.txt` rồi dùng `uvicorn app.main:app --workers 2 --env-file .env`.
 
 ---
 
@@ -119,15 +117,13 @@ python check_production_ready.py --public-url https://your-app.railway.app   # t
 **Railway**
 
 ```bash
-npm i -g @railway/cli
 railway login
 railway init
-railway variables set AGENT_API_KEY=your-secret-key
-railway up
-railway domain        # nhận public URL
 ```
 
-**Render:** push repo lên GitHub → Render Dashboard → New → Blueprint → chọn repo (Render đọc `render.yaml`) → điền secret → Deploy.
+Tạo Redis trong cùng project Railway, rồi thiết lập `REDIS_URL` của agent tham chiếu URL nội bộ của Redis. Đặt `AGENT_API_KEY`, `ENVIRONMENT=production` và `LOG_LEVEL=INFO` trong Variables. Chạy `railway up` từ `06-lab-complete/`, rồi tạo domain cho service agent.
+
+**Render:** tạo Blueprint cho repo và chọn đường dẫn `06-lab-complete/render.yaml`. Blueprint dùng Docker context của Part 6, khai báo Render Key Value làm Redis nội bộ và sinh API key trên nền tảng. [Render Blueprint YAML Reference](https://render.com/docs/blueprint-spec)
 
 Sau khi deploy: `python check_production_ready.py --public-url <URL>` và ghi URL vào `DEPLOYMENT.md` (xem [DAY14_DELIVERY_CHECKLIST.md](../DAY14_DELIVERY_CHECKLIST.md)).
 

@@ -1,0 +1,81 @@
+{
+  "slow": {
+    "trace_id": "e2aef5e1ef2ba428c9dc6befddb507ce",
+    "root_ms": 1714.971661,
+    "model_span": "chat mock-llm-small",
+    "model_ms": 1697.153851,
+    "spans": [
+      [
+        "agent.retrieve_context",
+        15.699811
+      ],
+      [
+        "chat mock-llm-small",
+        1697.153851
+      ],
+      [
+        "agent.run",
+        1713.139981
+      ],
+      [
+        "POST /ask",
+        1714.971661
+      ]
+    ],
+    "model_events": [],
+    "matching_log": {
+      "ts": "2026-11-26T16:18:37.864202+00:00",
+      "level": "INFO",
+      "service": "observable-agent",
+      "instance": "f5c5b9757e13",
+      "event": "llm_call",
+      "trace_id": "e2aef5e1ef2ba428c9dc6befddb507ce",
+      "span_id": "62de261078ec2580",
+      "request_id": "b3236603cd3e",
+      "model": "mock-llm-small",
+      "agent_version": "v2",
+      "input_tokens": 95,
+      "output_tokens": 55,
+      "cost_usd": 4.7e-05,
+      "llm_ms": 1697.0
+    }
+  },
+  "error": {
+    "trace_id": "7a1b8b0a9e7089530647cc6cf56a6d28",
+    "root_ms": 89.730271,
+    "model_span": "chat mock-llm-small",
+    "model_ms": 72.192503,
+    "spans": [
+      [
+        "agent.retrieve_context",
+        14.415302
+      ],
+      [
+        "chat mock-llm-small",
+        72.192503
+      ],
+      [
+        "agent.run",
+        87.186103
+      ],
+      [
+        "POST /ask",
+        89.730271
+      ]
+    ],
+    "model_events": [
+      "exception"
+    ],
+    "matching_log": {
+      "ts": "2026-11-26T16:19:24.605602+00:00",
+      "level": "INFO",
+      "service": "observable-agent",
+      "instance": "b87aa824eec8",
+      "event": "llm_error",
+      "trace_id": "7a1b8b0a9e7089530647cc6cf56a6d28",
+      "span_id": "df7173312e55e5d6",
+      "request_id": "dd7a2b185ae7",
+      "error": "Upstream LLM error: 503 Service Unavailable (mock)"
+    }
+  }
+}

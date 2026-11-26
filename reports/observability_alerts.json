@@ -1,0 +1,54 @@
+{
+  "a_start": "2026-11-26T16:17:52.349585+00:00",
+  "a_seen": "2026-11-26T16:19:28.549241+00:00",
+  "a_seconds": 96.199656,
+  "d_start": "2026-11-26T16:19:29.050016+00:00",
+  "d_seen": "2026-11-26T16:20:07.384788+00:00",
+  "d_seconds": 38.334772,
+  "paused_ip": "172.27.0.4",
+  "a_alert": {
+    "AgentHighErrorRate": {
+      "labels": {
+        "alertname": "AgentHighErrorRate",
+        "severity": "critical"
+      },
+      "annotations": {
+        "description": "Error rate hiện tại: 21.14% (SLO: < 5%)",
+        "summary": "Error rate /ask vượt 5%"
+      },
+      "state": "firing",
+      "activeAt": "2026-11-26T16:18:22.401817116Z",
+      "value": "2.1144520170988412e-01"
+    }
+  },
+  "simultaneous_alerts": {
+    "AgentInstanceDown": {
+      "labels": {
+        "alertname": "AgentInstanceDown",
+        "instance": "172.27.0.4:8000",
+        "job": "agent",
+        "severity": "critical"
+      },
+      "annotations": {
+        "description": "Prometheus không gọi được /metrics của 172.27.0.4:8000 trong 30s",
+        "summary": "Instance agent 172.27.0.4:8000 không scrape được"
+      },
+      "state": "firing",
+      "activeAt": "2026-11-26T16:19:32.401817116Z",
+      "value": "0e+00"
+    },
+    "AgentHighErrorRate": {
+      "labels": {
+        "alertname": "AgentHighErrorRate",
+        "severity": "critical"
+      },
+      "annotations": {
+        "description": "Error rate hiện tại: 20.93% (SLO: < 5%)",
+        "summary": "Error rate /ask vượt 5%"
+      },
+      "state": "firing",
+      "activeAt": "2026-11-26T16:18:22.401817116Z",
+      "value": "2.092897611288921e-01"
+    }
+  }
+}
